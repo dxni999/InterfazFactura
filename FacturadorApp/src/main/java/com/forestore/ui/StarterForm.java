@@ -17,6 +17,7 @@ public class StarterForm extends JFrame {
     private JTextField txtPrecio;
     private JTextField txtCantidad;
     private JButton    btnSiguiente;
+    private JButton    btnSaltar;      // ← NUEVO
 
     public StarterForm() {
         initComponents();
@@ -46,7 +47,7 @@ public class StarterForm extends JFrame {
         lblPaso = new JLabel("Producto 1 de 3");
         lblPaso.setFont(new Font("Arial", Font.ITALIC, 13));
         panelForm.add(lblPaso);
-        panelForm.add(new JLabel()); // celda vacía para el grid
+        panelForm.add(new JLabel());
 
         panelForm.add(new JLabel("Nombre:"));
         txtNombre = new JTextField();
@@ -62,17 +63,33 @@ public class StarterForm extends JFrame {
 
         add(panelForm, BorderLayout.CENTER);
 
-        // ── Botón ─────────────────────────────────────────────────
+        // ── Botones ───────────────────────────────────────────────
         btnSiguiente = new JButton("Siguiente →");
         btnSiguiente.setFont(new Font("Arial", Font.BOLD, 14));
         btnSiguiente.setPreferredSize(new Dimension(160, 38));
 
+        // ── Botón Saltar (oculto al inicio) ───────────────────────
+        btnSaltar = new JButton("Saltar Producto");
+        btnSaltar.setFont(new Font("Arial", Font.PLAIN, 13));
+        btnSaltar.setPreferredSize(new Dimension(150, 38));
+        btnSaltar.setVisible(false);   // oculto hasta que se guarde el 1er producto
+
         JPanel panelBtn = new JPanel();
         panelBtn.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        panelBtn.add(btnSaltar);       // ← se añade al panel
         panelBtn.add(btnSiguiente);
         add(panelBtn, BorderLayout.SOUTH);
 
         btnSiguiente.addActionListener(e -> guardarYAvanzar());
+        btnSaltar.addActionListener(e -> saltarProducto());   // ← NUEVO listener
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    //  LÓGICA: saltar el producto actual e ir directo a la factura
+    // ─────────────────────────────────────────────────────────────
+    private void saltarProducto() {
+        // Solo permite saltar si ya hay al menos 1 producto guardado (cont >= 1)
+        mostrarFactura();
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -80,12 +97,10 @@ public class StarterForm extends JFrame {
     // ─────────────────────────────────────────────────────────────
     private void guardarYAvanzar() {
 
-        // 1. Leer campos
-        String nombre     = txtNombre.getText().trim();
-        String precioStr  = txtPrecio.getText().trim();
+        String nombre      = txtNombre.getText().trim();
+        String precioStr   = txtPrecio.getText().trim();
         String cantidadStr = txtCantidad.getText().trim();
 
-        // 2. Validar que no estén vacíos
         if (nombre.isEmpty() || precioStr.isEmpty() || cantidadStr.isEmpty()) {
             JOptionPane.showMessageDialog(this,
                     "Por favor completa todos los campos.",
@@ -94,7 +109,6 @@ public class StarterForm extends JFrame {
             return;
         }
 
-        // 3. Validar que sean números correctos
         double precio;
         int cantidad;
         try {
@@ -108,21 +122,20 @@ public class StarterForm extends JFrame {
             return;
         }
 
-        // 4. Guardar en el arreglo
         productos[cont] = new Producto(nombre, cantidad, precio);
         cont++;
 
-        // 5. ¿Quedan más productos?
+        // ── Mostrar botón Saltar en cuanto hay al menos 1 producto ──
+        btnSaltar.setVisible(true);   // ← NUEVO
+
         if (cont < 3) {
             limpiarCampos();
             lblPaso.setText("Producto " + (cont + 1) + " de 3");
 
-            // En el último producto cambia el texto del botón
             if (cont == 2) {
                 btnSiguiente.setText("Ver Factura ✓");
             }
         } else {
-            // 6. Todos ingresados → mostrar factura
             mostrarFactura();
         }
     }
@@ -132,13 +145,11 @@ public class StarterForm extends JFrame {
     // ─────────────────────────────────────────────────────────────
     private void mostrarFactura() {
 
-        // Calcular
         Factura factura = new Factura(productos);
         factura.calcularSubTotal();
         factura.calcularIVA();
         factura.calcularTotal();
 
-        // Construir el texto con formato de tabla
         StringBuilder sb = new StringBuilder();
         sb.append("============================================\n");
         sb.append("                  FACTURA                  \n");
@@ -165,7 +176,6 @@ public class StarterForm extends JFrame {
         sb.append(String.format("%-30s %11.2f\n", "TOTAL:", factura.getTotal()));
         sb.append("============================================\n");
 
-        // Crear ventana nueva (JDialog)
         JDialog dialog = new JDialog(this, "Factura", true);
         dialog.setSize(460, 280);
         dialog.setLocationRelativeTo(this);
@@ -193,6 +203,6 @@ public class StarterForm extends JFrame {
         txtNombre.setText("");
         txtPrecio.setText("");
         txtCantidad.setText("");
-        txtNombre.requestFocus(); // el cursor va directo al nombre
+        txtNombre.requestFocus();
     }
 }
